@@ -265,7 +265,10 @@ final class AudienceAnalytics
             ->get();
 
         return $terbaru->reduce(function (Collection $totals, object $snapshot): Collection {
-            foreach ((array) $snapshot->data as $bucket => $value) {
+            // DB::table tidak melewati cast model — kolom JSON datang sebagai teks.
+            $data = is_string($snapshot->data) ? (json_decode($snapshot->data, true) ?? []) : (array) $snapshot->data;
+
+            foreach ($data as $bucket => $value) {
                 $totals[$bucket] = ($totals[$bucket] ?? 0) + (int) $value;
             }
 

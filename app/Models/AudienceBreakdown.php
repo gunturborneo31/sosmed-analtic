@@ -4,11 +4,13 @@ namespace App\Models;
 
 use Database\Factories\AudienceBreakdownFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 #[Fillable(['social_account_id', 'snapshot_date', 'dimension', 'data'])]
 class AudienceBreakdown extends Model
@@ -43,6 +45,22 @@ class AudienceBreakdown extends Model
             'snapshot_date' => 'date',
             'data' => 'array',
         ];
+    }
+
+    /**
+     * Simpan tanggal saja ("2026-12-07"), tanpa jam.
+     *
+     * Cast `date` bawaan Laravel menyimpan "2026-12-07 00:00:00". Di MySQL
+     * kolom DATE memotongnya sendiri, tetapi SQLite menyimpannya apa adanya —
+     * lalu perbandingan teks `snapshot_date <= '2026-12-07'` membuang data
+     * hari itu (demografi kosong) dan updateOrCreate tidak menemukan baris
+     * yang sudah ada (sinkron ulang di hari yang sama bentrok unique key).
+     */
+    protected function snapshotDate(): Attribute
+    {
+        return Attribute::make(
+            set: fn ($value) => $value === null ? null : Carbon::parse($value)->toDateString(),
+        );
     }
 
     /** @return BelongsTo<SocialAccount, $this> */
