@@ -78,3 +78,19 @@ it('melarang operator memanggil aksi verifikasi langsung', function () {
 
     expect($this->pengajuan->refresh()->status)->toBe(InstagramVerification::STATUS_PENDING);
 });
+
+it('mengosongkan konfirmasi undangan saat pengajuan dikembalikan ke antrean', function () {
+    $admin = userWithRole('admin-kominfo', $this->kominfo);
+    $this->pengajuan->update([
+        'status' => InstagramVerification::STATUS_VERIFIED,
+        'invite_accepted_at' => now(),
+    ]);
+
+    Livewire::actingAs($admin)
+        ->test(InstagramVerifications::class)
+        ->call('revertToPending', $this->pengajuan->id);
+
+    expect($this->pengajuan->fresh())
+        ->status->toBe(InstagramVerification::STATUS_PENDING)
+        ->invite_accepted_at->toBeNull();
+});

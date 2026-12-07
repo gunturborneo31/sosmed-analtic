@@ -38,6 +38,15 @@
                     admin Diskominfo. Tombol Instagram aktif setelah statusnya Terverifikasi.
                 </p>
             </div>
+        @elseif ($verifikasiIg?->isVerified() && ! $verifikasiIg->isReadyToConnect() && $this->accounts->where('platform', 'instagram')->isEmpty())
+            <div class="flex flex-wrap items-center gap-3 rounded-2xl border border-success/20 bg-success/10 px-5 py-4">
+                <x-badge tone="success">Terverifikasi</x-badge>
+                <p class="min-w-0 flex-1 text-sm text-ink">
+                    Username <span class="font-mono">{{ '@'.$verifikasiIg->username }}</span> sudah diverifikasi. Terima undangan
+                    Instagram Tester dulu, lalu hubungkan Instagram.
+                </p>
+                <x-button size="sm" wire:click="$set('showConnect', true)">Lanjutkan</x-button>
+            </div>
         @elseif ($verifikasiIg?->isRejected())
             <div class="flex flex-wrap items-center gap-3 rounded-2xl border border-danger/20 bg-danger/10 px-5 py-4">
                 <x-badge tone="danger">Ditolak</x-badge>
@@ -125,9 +134,9 @@
                                  dengan syarat kesiapan yang sama seperti tombol di header. --}}
                             @can('connect-social-account')
                                 <div class="flex flex-wrap items-center justify-center gap-2.5">
-                                    {{-- Sebelum username diverifikasi admin, tombol Instagram
-                                         membuka modal berisi formulir pengajuan. --}}
-                                    @if ($this->instagramVerified)
+                                    {{-- Sebelum username diverifikasi admin dan undangan tester
+                                         diterima, tombol Instagram membuka modal langkah-langkahnya. --}}
+                                    @if ($this->instagramReadyToConnect)
                                         <x-connect-button
                                             platform="instagram"
                                             :href="route('oauth.instagram.redirect')"

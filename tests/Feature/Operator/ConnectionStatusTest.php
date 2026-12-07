@@ -168,6 +168,7 @@ it('menawarkan tombol hubungkan terpisah per platform saat belum ada akun', func
         'organizational_unit_id' => $this->unit->id,
         'username' => 'kec.sangattautara',
         'status' => InstagramVerification::STATUS_VERIFIED,
+        'invite_accepted_at' => now(),
     ]);
 
     $html = Livewire::actingAs($this->operator)->test(ConnectionStatus::class)->html();

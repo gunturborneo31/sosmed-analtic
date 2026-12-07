@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 #[Fillable([
     'organizational_unit_id', 'requested_by', 'username', 'status', 'url_check',
-    'url_checked_at', 'reviewed_by', 'reviewed_at', 'admin_note',
+    'url_checked_at', 'reviewed_by', 'reviewed_at', 'admin_note', 'invite_accepted_at',
 ])]
 class InstagramVerification extends Model
 {
@@ -47,6 +47,7 @@ class InstagramVerification extends Model
         return [
             'url_checked_at' => 'datetime',
             'reviewed_at' => 'datetime',
+            'invite_accepted_at' => 'datetime',
         ];
     }
 
@@ -81,6 +82,18 @@ class InstagramVerification extends Model
     public function isVerified(): bool
     {
         return $this->status === self::STATUS_VERIFIED;
+    }
+
+    /** Halaman tempat pemilik akun menerima undangan Instagram Tester. */
+    public const TESTER_INVITES_URL = 'https://www.instagram.com/accounts/manage_access/';
+
+    /**
+     * Terverifikasi admin dan operator sudah mengonfirmasi menerima undangan
+     * tester — baru setelah itu Instagram Login dibuka.
+     */
+    public function isReadyToConnect(): bool
+    {
+        return $this->isVerified() && $this->invite_accepted_at !== null;
     }
 
     public function isPending(): bool

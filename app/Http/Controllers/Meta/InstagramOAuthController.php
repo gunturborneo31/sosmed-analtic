@@ -52,6 +52,14 @@ class InstagramOAuthController extends Controller
             );
         }
 
+        if (! $verifikasi->isReadyToConnect()) {
+            return redirect()->route('operator.accounts')->with(
+                'error',
+                'Terima dulu undangan Instagram Tester untuk @'.$verifikasi->username
+                    .' di instagram.com/accounts/manage_access (tab Tester Invites), lalu klik "Saya sudah menerima undangan".',
+            );
+        }
+
         $state = Str::random(40);
 
         $request->session()->put('ig_oauth_state', $state);

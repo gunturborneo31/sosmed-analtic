@@ -129,7 +129,50 @@ it('membuka tautan Instagram Login hanya setelah terverifikasi', function () {
 
     $pending->update(['status' => InstagramVerification::STATUS_VERIFIED]);
 
+    // Terverifikasi saja belum cukup: undangan tester harus diterima dulu.
+    $html = Livewire::actingAs($this->operator)->test(ConnectionStatus::class)->html();
+    expect($html)->not->toContain(route('oauth.instagram.redirect'))
+        ->and($html)->toContain(InstagramVerification::TESTER_INVITES_URL)
+        ->and($html)->toContain('Saya sudah menerima undangan');
+
+    $pending->update(['invite_accepted_at' => now()]);
+
     $html = Livewire::actingAs($this->operator)->test(ConnectionStatus::class)->html();
     expect($html)->toContain(route('oauth.instagram.redirect'))
         ->and($html)->toContain('Terverifikasi');
+});
+
+it('membuka tombol Instagram setelah operator mengonfirmasi undangan tester', function () {
+    $verifikasi = InstagramVerification::create([
+        'organizational_unit_id' => $this->unit->id,
+        'username' => 'kec.sangattautara',
+        'status' => InstagramVerification::STATUS_VERIFIED,
+    ]);
+
+    Livewire::actingAs($this->operator)
+        ->test(ConnectionStatus::class)
+        ->call('confirmInviteAccepted')
+        ->assertSee(route('oauth.instagram.redirect'), false);
+
+    expect($verifikasi->fresh()->invite_accepted_at)->not->toBeNull();
+
+    // Bila Meta masih menolak, operator bisa kembali ke langkah undangan.
+    Livewire::actingAs($this->operator)
+        ->test(ConnectionStatus::class)
+        ->call('reopenInvite')
+        ->assertDontSee(route('oauth.instagram.redirect'), false);
+
+    expect($verifikasi->fresh()->invite_accepted_at)->toBeNull();
+});
+
+it('mengabaikan konfirmasi undangan selama username belum terverifikasi', function () {
+    $pending = InstagramVerification::create([
+        'organizational_unit_id' => $this->unit->id,
+        'username' => 'kec.sangattautara',
+        'status' => InstagramVerification::STATUS_PENDING,
+    ]);
+
+    Livewire::actingAs($this->operator)->test(ConnectionStatus::class)->call('confirmInviteAccepted');
+
+    expect($pending->fresh()->invite_accepted_at)->toBeNull();
 });

@@ -1,9 +1,10 @@
 {{--
     Kartu Instagram di modal "Hubungkan akun media sosial".
 
-    Instagram Login baru terbuka setelah username instansi diverifikasi admin
-    (didaftarkan sebagai Instagram Tester di dashboard Meta). Sebelum itu kartu
-    ini berisi formulir pengajuan username + cek URL profil.
+    Instagram Login baru terbuka setelah (1) username instansi diverifikasi admin
+    (didaftarkan sebagai Instagram Tester di dashboard Meta) dan (2) operator
+    menerima undangan tester di instagram.com/accounts/manage_access. Sebelum itu
+    kartu ini berisi formulir pengajuan atau langkah menerima undangan.
 --}}
 @php
     use App\Models\InstagramVerification;
@@ -17,7 +18,76 @@
     $hasilCek = $usernameDicek === InstagramVerification::normalizeUsername($this->igUsername) ? $this->igCheck : null;
 @endphp
 
-@if ($siapLogin)
+@if ($siapLogin && ! $verifikasi->isReadyToConnect())
+    {{-- Langkah antara: undangan Instagram Tester harus diterima dulu, kalau
+         tidak Meta menolak dengan "Peran developer tidak memadai". --}}
+    <div class="rounded-2xl border border-hairline p-4" x-data="{ dibuka: false }">
+        <div class="flex items-start gap-4">
+            <x-platform-badge platform="instagram" size="size-11" />
+
+            <div class="min-w-0 flex-1">
+                <p class="font-display text-sm font-semibold {{ SocialPlatform::textClass('instagram') }}">Instagram</p>
+                <p class="mt-2 flex flex-wrap items-center gap-2">
+                    <x-badge tone="success">Terverifikasi</x-badge>
+                    <span class="font-mono text-[11px] {{ SocialPlatform::textClass('instagram') }}">{{ '@'.$verifikasi->username }}</span>
+                </p>
+                <p class="mt-2 text-xs text-ink">
+                    Satu langkah lagi: terima undangan <span class="font-medium">Instagram Tester</span> dari aplikasi ini.
+                </p>
+            </div>
+        </div>
+
+        <ol class="mt-4 space-y-3">
+            <li class="rounded-xl border border-hairline bg-surface-sunken px-3.5 py-3">
+                <p class="text-xs font-semibold text-ink">1. Terima undangan di Instagram</p>
+                <p class="mt-1 text-[11px] leading-relaxed text-ink-muted">
+                    Pastikan browser ini login Instagram sebagai <span class="font-mono">{{ '@'.$verifikasi->username }}</span>.
+                    Di halaman yang terbuka, pilih tab <span class="font-medium">Tester Invites</span> lalu klik <span class="font-medium">Accept</span>.
+                </p>
+                <x-button
+                    size="sm"
+                    :href="InstagramVerification::TESTER_INVITES_URL"
+                    target="_blank"
+                    rel="noopener"
+                    x-on:click="dibuka = true"
+                    class="mt-2.5"
+                >
+                    Buka undangan tester di Instagram
+                </x-button>
+                <p class="mt-2 text-[11px] leading-relaxed text-ink-muted">
+                    Undangan belum ada? Hubungi admin Diskominfo — kemungkinan username belum didaftarkan di Meta.
+                </p>
+            </li>
+
+            <li class="rounded-xl border border-hairline px-3.5 py-3">
+                <p class="text-xs font-semibold text-ink">2. Konfirmasi</p>
+                <p class="mt-1 text-[11px] leading-relaxed text-ink-muted">
+                    Setelah klik Accept di Instagram, kembali ke sini. Tombol Hubungkan Instagram akan muncul.
+                </p>
+                <x-button
+                    variant="secondary"
+                    size="sm"
+                    wire:click="confirmInviteAccepted"
+                    wire:loading.attr="disabled"
+                    wire:target="confirmInviteAccepted"
+                    x-bind:disabled="! dibuka"
+                    class="mt-2.5"
+                >
+                    Saya sudah menerima undangan
+                </x-button>
+                <p x-show="! dibuka" class="mt-1.5 text-[11px] text-ink-muted">Aktif setelah kamu membuka undangan di langkah 1.</p>
+            </li>
+        </ol>
+    </div>
+
+    <button
+        type="button"
+        wire:click="editInstagram"
+        class="-mt-1 block w-full text-right text-[11px] font-medium text-ink-muted transition hover:text-brand-700"
+    >
+        Ganti username Instagram
+    </button>
+@elseif ($siapLogin)
     <a
         href="{{ route('oauth.instagram.redirect') }}"
         class="group/pilih flex items-start gap-4 rounded-2xl border border-hairline p-4 transition hover:border-brand-300 hover:bg-surface-sunken"
@@ -40,7 +110,7 @@
                 </li>
                 <li class="flex gap-1.5 text-[11px] leading-relaxed text-ink-muted">
                     <span aria-hidden="true">&bull;</span>
-                    <span>Undangan penguji sudah diterima di instagram.com/accounts/manage_access (tab Tester Invites).</span>
+                    <span>Undangan Instagram Tester sudah diterima.</span>
                 </li>
             </ul>
         </div>
@@ -51,13 +121,14 @@
         />
     </a>
 
-    <button
-        type="button"
-        wire:click="editInstagram"
-        class="-mt-1 block w-full text-right text-[11px] font-medium text-ink-muted transition hover:text-brand-700"
-    >
-        Ganti username Instagram
-    </button>
+    <div class="-mt-1 flex flex-wrap items-center justify-between gap-2 text-[11px] font-medium">
+        <button type="button" wire:click="reopenInvite" class="text-ink-muted transition hover:text-brand-700">
+            Muncul "Peran developer tidak memadai"? Terima ulang undangan
+        </button>
+        <button type="button" wire:click="editInstagram" class="text-ink-muted transition hover:text-brand-700">
+            Ganti username Instagram
+        </button>
+    </div>
 @else
     <div @class([
         'rounded-2xl border p-4',

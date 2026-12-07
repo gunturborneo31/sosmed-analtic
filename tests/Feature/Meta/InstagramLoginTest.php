@@ -23,13 +23,15 @@ beforeEach(function () {
     $this->unit = OrganizationalUnit::factory()->create();
     $this->operator = operatorUser($this->unit);
 
-    // Instagram Login hanya terbuka setelah username OPD diverifikasi admin.
+    // Instagram Login hanya terbuka setelah username OPD diverifikasi admin
+    // dan operator menerima undangan Instagram Tester.
     $this->verifikasi = InstagramVerification::create([
         'organizational_unit_id' => $this->unit->id,
         'requested_by' => $this->operator->id,
         'username' => 'diskominfokutim',
         'status' => InstagramVerification::STATUS_VERIFIED,
         'url_check' => InstagramVerification::URL_FOUND,
+        'invite_accepted_at' => now(),
     ]);
 });
 
@@ -306,6 +308,17 @@ it('menahan Instagram Login selama username masih menunggu verifikasi', function
         ->assertRedirect(route('operator.accounts'));
 
     expect(session('error'))->toContain('menunggu verifikasi');
+});
+
+it('menahan Instagram Login sebelum undangan tester diterima', function () {
+    $this->verifikasi->update(['invite_accepted_at' => null]);
+
+    $this->actingAs($this->operator)
+        ->get(route('oauth.instagram.redirect'))
+        ->assertRedirect(route('operator.accounts'));
+
+    expect(session('error'))->toContain('instagram.com/accounts/manage_access')
+        ->and(session()->has('ig_oauth_state'))->toBeFalse();
 });
 
 it('menolak akun Instagram yang berbeda dari username terverifikasi', function () {

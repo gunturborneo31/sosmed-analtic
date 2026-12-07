@@ -83,6 +83,13 @@
                                     InstagramVerification::STATUS_REJECTED => 'Ditolak',
                                     default => 'Menunggu verifikasi',
                                 } }}</x-badge>
+                                @if ($v->isVerified())
+                                    <span class="mt-1 block text-[11px] {{ $v->invite_accepted_at ? 'text-success' : 'text-warning' }}">
+                                        {{ $v->invite_accepted_at
+                                            ? 'Undangan tester diterima · '.$v->invite_accepted_at->translatedFormat('j M')
+                                            : 'Operator belum menerima undangan tester' }}
+                                    </span>
+                                @endif
                                 @if ($v->reviewer && $v->reviewed_at)
                                     <span class="mt-1 block text-[11px] text-ink-muted">
                                         {{ $v->reviewer->name }} · {{ $v->reviewed_at->translatedFormat('j M') }}

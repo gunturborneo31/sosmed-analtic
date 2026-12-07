@@ -56,6 +56,48 @@ class ConnectionStatus extends Component
         return (bool) $this->instagramVerification()?->isVerified();
     }
 
+    #[Computed]
+    public function instagramReadyToConnect(): bool
+    {
+        return (bool) $this->instagramVerification()?->isReadyToConnect();
+    }
+
+    /**
+     * Operator menyatakan sudah menerima undangan Instagram Tester di
+     * instagram.com/accounts/manage_access. Meta tidak menyediakan cara untuk
+     * memeriksanya, jadi ini konfirmasi operator sendiri.
+     */
+    public function confirmInviteAccepted(): void
+    {
+        abort_unless(auth()->user()->can('connect-social-account'), 403);
+
+        $verifikasi = $this->instagramVerification();
+
+        if (! $verifikasi?->isVerified()) {
+            return;
+        }
+
+        $verifikasi->update(['invite_accepted_at' => now()]);
+        unset($this->instagramVerification, $this->instagramVerified, $this->instagramReadyToConnect);
+
+        $this->dispatch('toast', type: 'success', message: 'Sip. Sekarang klik Hubungkan Instagram.');
+    }
+
+    /** Kembali ke langkah menerima undangan, mis. bila login masih ditolak Meta. */
+    public function reopenInvite(): void
+    {
+        abort_unless(auth()->user()->can('connect-social-account'), 403);
+
+        $verifikasi = $this->instagramVerification();
+
+        if (! $verifikasi?->isVerified()) {
+            return;
+        }
+
+        $verifikasi->update(['invite_accepted_at' => null]);
+        unset($this->instagramVerification, $this->instagramVerified, $this->instagramReadyToConnect);
+    }
+
     public function updatedIgUsername(): void
     {
         // Hasil cek hanya berlaku untuk username yang dicek.
@@ -135,7 +177,7 @@ class ConnectionStatus extends Component
         }
 
         $this->reset('igUsername', 'igCheck', 'igCheckedUsername', 'editingInstagram');
-        unset($this->instagramVerification, $this->instagramVerified);
+        unset($this->instagramVerification, $this->instagramVerified, $this->instagramReadyToConnect);
 
         $this->dispatch('toast', type: 'success', message: "Username @{$username} dikirim. Tunggu admin Diskominfo memverifikasinya.");
     }

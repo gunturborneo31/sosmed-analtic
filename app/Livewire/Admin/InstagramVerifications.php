@@ -71,6 +71,7 @@ class InstagramVerifications extends Component
             'reviewed_by' => auth()->id(),
             'reviewed_at' => now(),
             'admin_note' => null,
+            'invite_accepted_at' => null,
         ]);
 
         unset($this->verifications, $this->tally);
@@ -105,6 +106,7 @@ class InstagramVerifications extends Component
 
         $verifikasi->update([
             'status' => InstagramVerification::STATUS_REJECTED,
+            'invite_accepted_at' => null,
             'reviewed_by' => auth()->id(),
             'reviewed_at' => now(),
             'admin_note' => trim($this->rejectNote),
@@ -126,6 +128,7 @@ class InstagramVerifications extends Component
             'reviewed_by' => null,
             'reviewed_at' => null,
             'admin_note' => null,
+            'invite_accepted_at' => null,
         ]);
 
         unset($this->verifications, $this->tally);
