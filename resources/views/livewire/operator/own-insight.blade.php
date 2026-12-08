@@ -47,6 +47,7 @@
                 $ringkas = $this->summaryFor($platform);
                 $usia = $this->ageProfileFor($platform);
                 $gender = $this->genderSplitFor($platform);
+                $wilayah = $this->regionSplitFor($platform);
                 $warna = \App\Support\SocialPlatform::textClass($platform);
             @endphp
 
@@ -86,6 +87,10 @@
                         <x-gender-split :split="$gender" />
                     </x-card>
                 </div>
+
+                <x-card title="Sebaran Wilayah" subtitle="Kota/kabupaten asal pengikut · 10 terbesar">
+                    <x-region-bars :cities="$wilayah" />
+                </x-card>
             </section>
         @endforeach
 
@@ -126,6 +131,10 @@
                         <x-gender-split :split="$this->genderSplit" />
                     </x-card>
                 </div>
+
+                <x-card title="Sebaran Wilayah" subtitle="Seluruh kanal · 10 terbesar">
+                    <x-region-bars :cities="$this->regionSplit" />
+                </x-card>
             </section>
         @endif
     @endif

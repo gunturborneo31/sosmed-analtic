@@ -1,7 +1,9 @@
 <div class="space-y-6">
     <x-page-header
         title="Demografi Audiens"
-        description="Siapa sebenarnya warga yang terjangkau komunikasi pemerintah daerah."
+        :description="$this->selectedUnit
+            ? 'Audiens '.$this->selectedUnit->name.'.'
+            : 'Akumulasi seluruh perangkat daerah Kutai Timur. Pilih satu OPD untuk melihat audiensnya sendiri.'"
     >
         <x-slot:actions>
             @if ($this->snapshotDate)
@@ -12,17 +14,27 @@
         </x-slot:actions>
     </x-page-header>
 
-    {{-- Tanpa saringan jenis OPD: halaman ini tidak punya pemilih OPD sebagai
-         pasangannya, dan dua saringan yang bekerja bersamaan membingungkan. --}}
-    <x-filter-bar :period="$period" :platforms="$platforms" :show-unit-type="false" />
+    {{-- Pemilih OPD menggantikan saringan jenis OPD: dua saringan yang bekerja
+         bersamaan membingungkan dan gampang menghasilkan halaman kosong. --}}
+    <x-filter-bar :period="$period" :platforms="$platforms" :show-unit-type="false">
+        <x-slot:extra>
+            <x-select label="Perangkat Daerah" wire:model.live="unit" :options="$unitOptions" class="min-w-64" />
+        </x-slot:extra>
+    </x-filter-bar>
+
+    @if ($this->selectedUnit && $this->isWebsitePlatform())
+        <p class="text-xs text-ink-muted">Data website tidak dipecah per OPD; angka di bawah tetap akumulasi seluruh website.</p>
+    @endif
 
     @if ($this->snapshotDate === null)
         <x-card>
             <x-empty-state
-                :title="$this->isWebsitePlatform() ? 'Belum ada data demografi untuk '. $this->websitePlatformLabel() : 'Belum ada data demografi'"
+                :title="$this->isWebsitePlatform() ? 'Belum ada data demografi untuk '. $this->websitePlatformLabel() : 'Belum ada data demografi'.($this->selectedUnit ? ' untuk '.$this->selectedUnit->name : '')"
                 :description="$this->isWebsitePlatform()
                     ? $this->websiteAgeRangeLabel() . ' Saat ini belum ada artikel dengan view_count yang tersimpan untuk kategori '. strtolower($this->websitePlatformLabel()) .'. Jalankan scrape di halaman terkait agar data website bisa muncul di sini.'
-                    : 'Demografi ditarik dari izin instagram_manage_insights. Data akan muncul setelah minimal satu akun terhubung dan sinkronisasi pertama selesai.'"
+                    : ($this->selectedUnit
+                        ? 'OPD ini belum punya akun yang terhubung, sinkronisasinya belum selesai, atau pengikutnya di bawah 100 sehingga Meta belum memberi data demografi.'
+                        : 'Demografi ditarik dari izin instagram_manage_insights. Data akan muncul setelah minimal satu akun terhubung dan sinkronisasi pertama selesai.')"
             >
                 @unless ($this->isWebsitePlatform())
                     <x-slot:action>
@@ -50,23 +62,23 @@
                 <div class="grid gap-6 @if ($this->isWebsitePlatformFor($kanal)) lg:grid-cols-1 @else lg:grid-cols-[1.5fr_1fr] @endif">
                     <livewire:admin.age-spectrum
                         :period="$period" :from="$from" :until="$until"
-                        unit-type="" :platform="$kanal"
-                        :key="'usia-'.$kanal.$period.$from.$until"
+                        unit-type="" :platform="$kanal" :unit-id="$unitId"
+                        :key="'usia-'.$kanal.$period.$from.$until.$unitId"
                     />
 
                     @unless ($this->isWebsitePlatformFor($kanal))
                         <livewire:admin.gender-ratio
                             :period="$period" :from="$from" :until="$until"
-                            unit-type="" :platform="$kanal"
-                            :key="'gender-'.$kanal.$period.$from.$until"
+                            unit-type="" :platform="$kanal" :unit-id="$unitId"
+                            :key="'gender-'.$kanal.$period.$from.$until.$unitId"
                         />
                     @endunless
                 </div>
 
                 <livewire:admin.region-distribution
                     :period="$period" :from="$from" :until="$until"
-                    unit-type="" :platform="$kanal"
-                    :key="'wilayah-'.$kanal.$period.$from.$until"
+                    unit-type="" :platform="$kanal" :unit-id="$unitId"
+                    :key="'wilayah-'.$kanal.$period.$from.$until.$unitId"
                 />
             </section>
         @endforeach
@@ -87,23 +99,23 @@
             <div class="grid gap-6 @if ($this->isWebsitePlatform()) lg:grid-cols-1 @else lg:grid-cols-[1.5fr_1fr] @endif">
                 <livewire:admin.age-spectrum
                     :period="$period" :from="$from" :until="$until"
-                    unit-type="" :platform="$platform"
-                    :key="'usia-gabungan-'.$period.$platform.$from.$until"
+                    unit-type="" :platform="$platform" :unit-id="$unitId"
+                    :key="'usia-gabungan-'.$period.$platform.$from.$until.$unitId"
                 />
 
                 @unless ($this->isWebsitePlatform())
                     <livewire:admin.gender-ratio
                         :period="$period" :from="$from" :until="$until"
-                        unit-type="" :platform="$platform"
-                        :key="'gender-gabungan-'.$period.$platform.$from.$until"
+                        unit-type="" :platform="$platform" :unit-id="$unitId"
+                        :key="'gender-gabungan-'.$period.$platform.$from.$until.$unitId"
                     />
                 @endunless
             </div>
 
             <livewire:admin.region-distribution
                 :period="$period" :from="$from" :until="$until"
-                unit-type="" :platform="$platform"
-                :key="'wilayah-gabungan-'.$period.$platform.$from.$until"
+                unit-type="" :platform="$platform" :unit-id="$unitId"
+                :key="'wilayah-gabungan-'.$period.$platform.$from.$until.$unitId"
             />
         </section>
 

@@ -3,12 +3,14 @@
 namespace App\Livewire\Admin;
 
 use App\Livewire\Concerns\HasAnalyticsFilters;
+use App\Models\OrganizationalUnit;
 use App\Models\SocialAccount;
 use App\Services\Analytics\AccountScope;
 use App\Services\Analytics\AudienceAnalytics;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 
 #[Layout('components.layouts.app')]
@@ -17,6 +19,10 @@ class DemographicsPanel extends Component
 {
     use HasAnalyticsFilters;
 
+    /** OPD yang dilihat; kosong berarti akumulasi seluruh Kutai Timur. */
+    #[Url(as: 'opd')]
+    public string $unit = '';
+
     #[Computed]
     public function snapshotDate(): ?string
     {
@@ -24,12 +30,42 @@ class DemographicsPanel extends Component
     }
 
     /**
-     * Cakupan halaman ini selalu seluruh Kutai Timur — saringan jenis OPD sudah
-     * dihapus karena membingungkan dan tidak punya pasangan pemilih OPD di sini.
+     * Cakupan: akumulasi seluruh Kutai Timur, atau satu OPD bila dipilih.
+     * Saringan jenis OPD tetap tidak dipakai di sini — pemilih OPD sudah
+     * cukup, dua saringan bersamaan membingungkan.
      */
     public function scope(): AccountScope
     {
-        return AccountScope::make()->platform($this->platform);
+        return AccountScope::make()
+            ->platform($this->platform)
+            ->units($this->unitIds());
+    }
+
+    /**
+     * ID OPD terpilih yang sah. Nilai dari query string yang tidak dikenali
+     * diperlakukan sebagai akumulasi, bukan halaman kosong.
+     *
+     * @return list<string>
+     */
+    public function unitIds(): array
+    {
+        return $this->selectedUnit ? [$this->selectedUnit->id] : [];
+    }
+
+    #[Computed]
+    public function selectedUnit(): ?OrganizationalUnit
+    {
+        return $this->unit !== '' ? OrganizationalUnit::active()->find($this->unit) : null;
+    }
+
+    public function updatedUnit(): void
+    {
+        unset($this->selectedUnit, $this->snapshotDate, $this->platforms);
+    }
+
+    public function resetFilters(): void
+    {
+        $this->reset('period', 'from', 'until', 'unitType', 'platform', 'unit');
     }
 
     /**
@@ -49,7 +85,7 @@ class DemographicsPanel extends Component
             return [];
         }
 
-        $dimiliki = SocialAccount::whereIn('id', AccountScope::make()->accountIds())
+        $dimiliki = SocialAccount::whereIn('id', AccountScope::make()->units($this->unitIds())->accountIds())
             ->distinct()
             ->pluck('platform')
             ->all();
@@ -89,6 +125,8 @@ class DemographicsPanel extends Component
     {
         return view('livewire.admin.demographics-panel', [
             'platforms' => $this->platformOptions(),
+            'unitOptions' => ['' => 'Semua OPD (akumulasi)'] + $this->unitOptions(),
+            'unitId' => $this->selectedUnit?->id ?? '',
         ]);
     }
 }

@@ -101,7 +101,7 @@ class OwnInsight extends Component
             return;
         }
 
-        unset($this->summary, $this->trendChart, $this->ageProfile, $this->genderSplit, $this->platforms);
+        unset($this->summary, $this->trendChart, $this->ageProfile, $this->genderSplit, $this->regionSplit, $this->platforms);
 
         foreach ($this->platforms as $platform) {
             $this->dispatch('chart:update', id: "tren-{$platform}", options: $this->trendChartFor($platform));
@@ -180,6 +180,23 @@ class OwnInsight extends Component
     public function genderSplitFor(?string $platform): Collection
     {
         return AudienceAnalytics::make($this->period(), $this->scope($platform))->byGender();
+    }
+
+    /** @return Collection<string, int> */
+    #[Computed]
+    public function regionSplit(): Collection
+    {
+        return $this->regionSplitFor(null);
+    }
+
+    /**
+     * Sebaran kota asal pengikut, terbesar di atas.
+     *
+     * @return Collection<string, int>
+     */
+    public function regionSplitFor(?string $platform): Collection
+    {
+        return AudienceAnalytics::make($this->period(), $this->scope($platform))->byCity(10);
     }
 
     public function render()

@@ -20,6 +20,9 @@ trait ReceivesFilters
 
     public string $platform = '';
 
+    /** Satu OPD saja; kosong berarti akumulasi seluruh OPD. */
+    public string $unitId = '';
+
     public function period(): Period
     {
         try {
@@ -33,6 +36,7 @@ trait ReceivesFilters
     {
         return AccountScope::make()
             ->unitType($this->unitType)
-            ->platform($this->platform);
+            ->platform($this->platform)
+            ->units($this->unitId !== '' ? [$this->unitId] : []);
     }
 }
