@@ -42,6 +42,7 @@
                         <th class="px-5 py-3 font-medium">Cek URL</th>
                         <th class="px-5 py-3 font-medium">Diajukan</th>
                         <th class="px-5 py-3 font-medium">Status</th>
+                        <th class="px-5 py-3 font-medium">Tahapan operator</th>
                         <th class="px-5 py-3 text-right font-medium">Aksi</th>
                     </tr>
                 </thead>
@@ -83,13 +84,6 @@
                                     InstagramVerification::STATUS_REJECTED => 'Ditolak',
                                     default => 'Menunggu verifikasi',
                                 } }}</x-badge>
-                                @if ($v->isVerified())
-                                    <span class="mt-1 block text-[11px] {{ $v->invite_accepted_at ? 'text-success' : 'text-warning' }}">
-                                        {{ $v->invite_accepted_at
-                                            ? 'Undangan tester diterima · '.$v->invite_accepted_at->translatedFormat('j M')
-                                            : 'Operator belum menerima undangan tester' }}
-                                    </span>
-                                @endif
                                 @if ($v->reviewer && $v->reviewed_at)
                                     <span class="mt-1 block text-[11px] text-ink-muted">
                                         {{ $v->reviewer->name }} · {{ $v->reviewed_at->translatedFormat('j M') }}
@@ -97,6 +91,58 @@
                                 @endif
                                 @if ($v->admin_note)
                                     <span class="mt-1 block max-w-56 text-[11px] text-ink-muted">{{ $v->admin_note }}</span>
+                                @endif
+                            </td>
+                            <td class="px-5 py-3">
+                                @php
+                                    $ig = $this->instagramByUnit->get($v->organizational_unit_id);
+                                    $akun = $ig['account'] ?? null;
+                                    $log = $ig['lastLog'] ?? null;
+                                    $terhubung = $akun?->status === \App\Models\SocialAccount::STATUS_CONNECTED;
+                                    $tahapan = [
+                                        [
+                                            'label' => '1. Buka undangan tester',
+                                            'done' => $v->invite_opened_at !== null || $v->invite_accepted_at !== null || $akun !== null,
+                                            'detail' => $v->invite_opened_at?->translatedFormat('j M, H:i'),
+                                        ],
+                                        [
+                                            'label' => '2. Konfirmasi undangan diterima',
+                                            'done' => $v->invite_accepted_at !== null || $akun !== null,
+                                            'detail' => $v->invite_accepted_at?->translatedFormat('j M, H:i'),
+                                        ],
+                                        [
+                                            'label' => 'Terhubung',
+                                            'done' => $terhubung,
+                                            'detail' => $akun ? ($terhubung ? '@'.$akun->username : 'perlu hubungkan ulang') : null,
+                                        ],
+                                        [
+                                            'label' => 'Sinkron data',
+                                            'done' => $akun?->last_synced_at !== null,
+                                            'detail' => $akun?->last_synced_at
+                                                ? 'terakhir '.$akun->last_synced_at->translatedFormat('j M, H:i')
+                                                : ($log?->status === \App\Models\SyncLog::STATUS_FAILED ? 'gagal' : null),
+                                        ],
+                                    ];
+                                @endphp
+                                @if ($v->isVerified() || $akun)
+                                    <ul class="space-y-1">
+                                        @foreach ($tahapan as $t)
+                                            <li class="flex items-start gap-2 text-[11px]">
+                                                <span class="mt-0.5 inline-flex size-4 shrink-0 items-center justify-center rounded-full {{ $t['done'] ? 'bg-success/10 text-success' : 'border border-hairline text-ink-muted' }}">{{ $t['done'] ? '✓' : '–' }}</span>
+                                                <span class="{{ $t['done'] ? 'text-ink' : 'text-ink-muted' }}">
+                                                    {{ $t['label'] }}: <span class="font-medium">{{ $t['done'] ? 'sudah' : 'belum' }}</span>
+                                                    @if ($t['detail'])
+                                                        <span class="text-ink-muted">· {{ $t['detail'] }}</span>
+                                                    @endif
+                                                </span>
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                    @if ($log?->status === \App\Models\SyncLog::STATUS_FAILED)
+                                        <span class="mt-1 block max-w-56 text-[11px] text-danger">Sinkron terakhir gagal{{ $log->message ? ': '.\Illuminate\Support\Str::limit($log->message, 80) : '' }}</span>
+                                    @endif
+                                @else
+                                    <span class="text-[11px] text-ink-muted">Menunggu verifikasi admin</span>
                                 @endif
                             </td>
                             <td class="px-5 py-3 text-right">
@@ -133,7 +179,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6">
+                            <td colspan="7">
                                 <x-empty-state
                                     title="Tidak ada pengajuan"
                                     description="Pengajuan username Instagram dari OPD akan muncul di sini."

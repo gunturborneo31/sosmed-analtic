@@ -77,10 +77,31 @@ class ConnectionStatus extends Component
             return;
         }
 
-        $verifikasi->update(['invite_accepted_at' => now()]);
+        $verifikasi->update([
+            'invite_opened_at' => $verifikasi->invite_opened_at ?? now(),
+            'invite_accepted_at' => now(),
+        ]);
         unset($this->instagramVerification, $this->instagramVerified, $this->instagramReadyToConnect);
 
         $this->dispatch('toast', type: 'success', message: 'Sip. Sekarang klik Hubungkan Instagram.');
+    }
+
+    /**
+     * Tahap 1: operator membuka halaman undangan tester di Instagram.
+     * Dicatat di server agar admin bisa melihat sampai mana operator berjalan.
+     */
+    public function markInviteOpened(): void
+    {
+        abort_unless(auth()->user()->can('connect-social-account'), 403);
+
+        $verifikasi = $this->instagramVerification();
+
+        if (! $verifikasi?->isVerified() || $verifikasi->invite_opened_at !== null) {
+            return;
+        }
+
+        $verifikasi->update(['invite_opened_at' => now()]);
+        unset($this->instagramVerification);
     }
 
     /** Kembali ke langkah menerima undangan, mis. bila login masih ditolak Meta. */

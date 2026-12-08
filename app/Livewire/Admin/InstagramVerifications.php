@@ -3,8 +3,11 @@
 namespace App\Livewire\Admin;
 
 use App\Models\InstagramVerification;
+use App\Models\SocialAccount;
+use App\Models\SyncLog;
 use App\Services\Meta\InstagramProfileChecker;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -49,6 +52,34 @@ class InstagramVerifications extends Component
             ->paginate(25);
     }
 
+    /**
+     * Akun Instagram tiap OPD di halaman ini beserta log sinkron terakhirnya,
+     * untuk menunjukkan apakah sudah terhubung dan datanya sudah ditarik.
+     *
+     * @return Collection<string, array{account: SocialAccount, lastLog: ?SyncLog}>
+     */
+    #[Computed]
+    public function instagramByUnit(): Collection
+    {
+        $unitIds = $this->verifications->pluck('organizational_unit_id')->filter()->unique()->values();
+
+        $akun = SocialAccount::platform(SocialAccount::PLATFORM_INSTAGRAM)
+            ->whereIn('organizational_unit_id', $unitIds)
+            ->get()
+            ->sortBy(fn (SocialAccount $a) => $a->status === SocialAccount::STATUS_CONNECTED ? 0 : 1)
+            ->unique('organizational_unit_id');
+
+        $logTerakhir = SyncLog::whereIn('social_account_id', $akun->pluck('id'))
+            ->orderByDesc('created_at')
+            ->get()
+            ->unique('social_account_id')
+            ->keyBy('social_account_id');
+
+        return $akun->mapWithKeys(fn (SocialAccount $a) => [
+            $a->organizational_unit_id => ['account' => $a, 'lastLog' => $logTerakhir->get($a->id)],
+        ]);
+    }
+
     /** @return array<string, int> */
     #[Computed]
     public function tally(): array
@@ -71,6 +102,7 @@ class InstagramVerifications extends Component
             'reviewed_by' => auth()->id(),
             'reviewed_at' => now(),
             'admin_note' => null,
+            'invite_opened_at' => null,
             'invite_accepted_at' => null,
         ]);
 
@@ -106,6 +138,7 @@ class InstagramVerifications extends Component
 
         $verifikasi->update([
             'status' => InstagramVerification::STATUS_REJECTED,
+            'invite_opened_at' => null,
             'invite_accepted_at' => null,
             'reviewed_by' => auth()->id(),
             'reviewed_at' => now(),
@@ -128,6 +161,7 @@ class InstagramVerifications extends Component
             'reviewed_by' => null,
             'reviewed_at' => null,
             'admin_note' => null,
+            'invite_opened_at' => null,
             'invite_accepted_at' => null,
         ]);
 

@@ -21,7 +21,7 @@
 @if ($siapLogin && ! $verifikasi->isReadyToConnect())
     {{-- Langkah antara: undangan Instagram Tester harus diterima dulu, kalau
          tidak Meta menolak dengan "Peran developer tidak memadai". --}}
-    <div class="rounded-2xl border border-hairline p-4" x-data="{ dibuka: false }">
+    <div class="rounded-2xl border border-hairline p-4" x-data="{ dibuka: @js($verifikasi->invite_opened_at !== null) }">
         <div class="flex items-start gap-4">
             <x-platform-badge platform="instagram" size="size-11" />
 
@@ -49,7 +49,7 @@
                     :href="InstagramVerification::TESTER_INVITES_URL"
                     target="_blank"
                     rel="noopener"
-                    x-on:click="dibuka = true"
+                    x-on:click="dibuka = true; $wire.markInviteOpened()"
                     class="mt-2.5"
                 >
                     Buka undangan tester di Instagram

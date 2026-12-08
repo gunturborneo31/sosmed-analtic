@@ -176,3 +176,34 @@ it('mengabaikan konfirmasi undangan selama username belum terverifikasi', functi
 
     expect($pending->fresh()->invite_accepted_at)->toBeNull();
 });
+
+it('mencatat tahap 1 saat operator membuka undangan tester', function () {
+    $verifikasi = InstagramVerification::create([
+        'organizational_unit_id' => $this->unit->id,
+        'username' => 'kec.sangattautara',
+        'status' => InstagramVerification::STATUS_VERIFIED,
+    ]);
+
+    Livewire::actingAs($this->operator)->test(ConnectionStatus::class)->call('markInviteOpened');
+
+    $dibuka = $verifikasi->fresh()->invite_opened_at;
+    expect($dibuka)->not->toBeNull();
+
+    // Membuka ulang tidak menggeser waktu pertama kali dibuka.
+    $this->travel(1)->hours();
+    Livewire::actingAs($this->operator)->test(ConnectionStatus::class)->call('markInviteOpened');
+
+    expect($verifikasi->fresh()->invite_opened_at->equalTo($dibuka))->toBeTrue();
+});
+
+it('tidak mencatat tahap 1 selama username belum terverifikasi', function () {
+    $pending = InstagramVerification::create([
+        'organizational_unit_id' => $this->unit->id,
+        'username' => 'kec.sangattautara',
+        'status' => InstagramVerification::STATUS_PENDING,
+    ]);
+
+    Livewire::actingAs($this->operator)->test(ConnectionStatus::class)->call('markInviteOpened');
+
+    expect($pending->fresh()->invite_opened_at)->toBeNull();
+});
