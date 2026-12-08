@@ -7,16 +7,17 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Meta\ComplianceController;
 use App\Http\Controllers\Meta\InstagramOAuthController;
 use App\Http\Controllers\Meta\MetaOAuthController;
+use App\Livewire\Admin\AccountProgress;
 use App\Livewire\Admin\CountyOverview;
 use App\Livewire\Admin\DemographicsPanel;
 use App\Livewire\Admin\InstagramVerifications;
+use App\Livewire\Admin\NewsAggregator;
 use App\Livewire\Admin\ReportBuilder;
 use App\Livewire\Admin\SyncLogTable;
 use App\Livewire\Admin\UnitComparison;
 use App\Livewire\Admin\UnitDetail;
 use App\Livewire\Admin\UnitDirectory;
 use App\Livewire\Admin\UserDirectory;
-use App\Livewire\Admin\NewsAggregator;
 use App\Livewire\Operator\ConnectionStatus;
 use App\Livewire\Operator\OwnInsight;
 use Illuminate\Support\Facades\Route;
@@ -105,6 +106,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/admin/verifikasi-instagram', InstagramVerifications::class)
         ->middleware(['can:view-all-insights', 'can:manage-organizational-units'])
         ->name('admin.instagram-verifications');
+
+    Route::get('/admin/progres-akun', AccountProgress::class)
+        ->middleware('can:view-all-insights')
+        ->name('admin.account-progress');
 
     Route::get('/admin/pengguna', UserDirectory::class)
         ->middleware('can:manage-users')

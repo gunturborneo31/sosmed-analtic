@@ -15,6 +15,7 @@
                 ['admin.comparison', 'Perbandingan', 'perbandingan'],
             ],
             'Kelola' => [
+                ['admin.account-progress', 'Progres Akun', 'akun'],
                 ['admin.recap', 'Rekap', 'rekap'],
                 ['admin.sync-logs', 'Log Sinkronisasi', 'sinkron'],
             ],

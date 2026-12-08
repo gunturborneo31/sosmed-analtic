@@ -8,12 +8,14 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
 #[Fillable([
     'name', 'slug', 'abbreviation', 'type', 'district',
     'contact_person', 'contact_phone', 'is_active',
+    'progress_note', 'progress_note_updated_at', 'progress_note_updated_by',
 ])]
 class OrganizationalUnit extends Model
 {
@@ -70,6 +72,7 @@ class OrganizationalUnit extends Model
     {
         return [
             'is_active' => 'boolean',
+            'progress_note_updated_at' => 'datetime',
         ];
     }
 
@@ -99,6 +102,12 @@ class OrganizationalUnit extends Model
     public function emailLocalPart(): string
     {
         return $this->abbreviation ?: $this->slug;
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function progressNoteAuthor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'progress_note_updated_by');
     }
 
     /** @return HasMany<SocialAccount, $this> */
