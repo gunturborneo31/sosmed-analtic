@@ -301,3 +301,58 @@ it('memberi tahu saat belum ada akun yang bisa disinkronkan', function () {
 
     Queue::assertNotPushed(DispatchAllAccountSyncs::class);
 });
+
+it('mengisi singkatan baku otomatis saat OPD ditambahkan tanpa singkatan', function () {
+    Livewire::actingAs($this->super)
+        ->test(UnitDirectory::class)
+        ->call('create')
+        ->set('name', 'Dinas Komunikasi dan Informatika')
+        ->set('type', 'dinas')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect(OrganizationalUnit::where('slug', 'dinas-komunikasi-dan-informatika')->value('abbreviation'))
+        ->toBe('diskominfo');
+});
+
+it('memberi singkatan kec-<nama> untuk kecamatan baru', function () {
+    Livewire::actingAs($this->super)
+        ->test(UnitDirectory::class)
+        ->call('create')
+        ->set('name', 'Kecamatan Sangatta Utara')
+        ->set('type', 'kecamatan')
+        ->set('district', 'Sangatta Utara')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect(OrganizationalUnit::where('slug', 'kecamatan-sangatta-utara')->value('abbreviation'))
+        ->toBe('kec-sangattautara');
+});
+
+it('menyimpan singkatan yang diketik admin dalam huruf kecil', function () {
+    $unit = OrganizationalUnit::factory()->create();
+
+    Livewire::actingAs($this->super)
+        ->test(UnitDirectory::class)
+        ->call('edit', $unit->id)
+        ->set('abbreviation', ' DisKes ')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect($unit->fresh()->abbreviation)->toBe('diskes');
+});
+
+it('menolak singkatan berspasi atau yang sudah dipakai OPD lain', function () {
+    OrganizationalUnit::factory()->create(['abbreviation' => 'dinkes']);
+    $unit = OrganizationalUnit::factory()->create();
+
+    Livewire::actingAs($this->super)
+        ->test(UnitDirectory::class)
+        ->call('edit', $unit->id)
+        ->set('abbreviation', 'dinkes')
+        ->call('save')
+        ->assertHasErrors(['abbreviation' => 'unique'])
+        ->set('abbreviation', 'dinas kes')
+        ->call('save')
+        ->assertHasErrors(['abbreviation' => 'regex']);
+});

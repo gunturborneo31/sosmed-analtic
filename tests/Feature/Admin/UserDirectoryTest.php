@@ -362,3 +362,18 @@ it('menutup pembuatan kata sandi dari peran tanpa izin kelola pengguna', functio
         ->call('generatePassword')
         ->assertForbidden();
 });
+
+it('membentuk surel operator dari singkatan OPD bila ada', function () {
+    $unit = OrganizationalUnit::factory()->create([
+        'name' => 'Dinas Komunikasi dan Informatika',
+        'slug' => 'dinas-komunikasi-dan-informatika',
+        'abbreviation' => 'diskominfo',
+    ]);
+
+    Livewire::actingAs($this->super)
+        ->test(UserDirectory::class)
+        ->call('generateForUnit', $unit->id);
+
+    expect(User::where('organizational_unit_id', $unit->id)->value('email'))
+        ->toBe('diskominfo@'.config('app.opd_account_domain'));
+});

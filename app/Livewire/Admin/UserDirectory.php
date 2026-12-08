@@ -296,14 +296,15 @@ class UserDirectory extends Component
     }
 
     /**
-     * Surel dibentuk dari slug OPD + domain akun (§ config app.opd_account_domain).
-     * Slug OPD sudah unik, tapi diberi penjaga bertingkat kalau-kalau surel itu
-     * sudah dipakai akun lain yang dibuat manual.
+     * Surel dibentuk dari singkatan OPD (mis. diskominfo) + domain akun
+     * (config app.opd_account_domain); OPD tanpa singkatan memakai slug-nya.
+     * Diberi penjaga bertingkat kalau-kalau surel itu sudah dipakai akun lain.
      */
     private function uniqueEmailFor(OrganizationalUnit $unit): string
     {
         $domain = config('app.opd_account_domain');
-        $dasar = "{$unit->slug}@{$domain}";
+        $lokal = $unit->emailLocalPart();
+        $dasar = "{$lokal}@{$domain}";
 
         if (! User::where('email', $dasar)->exists()) {
             return $dasar;
@@ -311,11 +312,11 @@ class UserDirectory extends Component
 
         $n = 2;
 
-        while (User::where('email', "{$unit->slug}-{$n}@{$domain}")->exists()) {
+        while (User::where('email', "{$lokal}-{$n}@{$domain}")->exists()) {
             $n++;
         }
 
-        return "{$unit->slug}-{$n}@{$domain}";
+        return "{$lokal}-{$n}@{$domain}";
     }
 
     /** @return Collection<int, OrganizationalUnit> */

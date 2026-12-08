@@ -44,6 +44,9 @@ class UnitDirectory extends Component
 
     public string $district = '';
 
+    /** Singkatan OPD, jadi bagian depan surel operator (diskominfo@…). */
+    public string $abbreviation = '';
+
     public string $contactPerson = '';
 
     public string $contactPhone = '';
@@ -73,6 +76,10 @@ class UnitDirectory extends Component
             // District hanya bermakna untuk kecamatan, dan di situ wajib —
             // Peta Denyut mencocokkan kecamatan lewat kolom ini.
             'district' => ['nullable', 'required_if:type,kecamatan', 'string', 'max:100'],
+            'abbreviation' => [
+                'nullable', 'string', 'max:40', 'regex:/^[a-z0-9][a-z0-9.-]*$/',
+                Rule::unique('organizational_units', 'abbreviation')->ignore($this->editingId),
+            ],
             'contactPerson' => ['nullable', 'string', 'max:120'],
             'contactPhone' => ['nullable', 'string', 'max:30'],
             'isActive' => ['boolean'],
@@ -90,6 +97,9 @@ class UnitDirectory extends Component
             'type.required' => 'Jenis perangkat daerah wajib dipilih.',
             'type.in' => 'Jenis perangkat daerah tidak dikenali.',
             'district.required_if' => 'Nama kecamatan wajib diisi untuk jenis kecamatan.',
+            'abbreviation.regex' => 'Singkatan hanya boleh huruf kecil, angka, titik, dan tanda hubung, tanpa spasi.',
+            'abbreviation.unique' => 'Singkatan itu sudah dipakai perangkat daerah lain.',
+            'abbreviation.max' => 'Singkatan terlalu panjang, maksimal 40 karakter.',
         ];
     }
 
@@ -97,7 +107,7 @@ class UnitDirectory extends Component
     {
         $this->authorizeManage();
 
-        $this->reset('editingId', 'name', 'district', 'contactPerson', 'contactPhone');
+        $this->reset('editingId', 'name', 'district', 'abbreviation', 'contactPerson', 'contactPhone');
         $this->type = 'dinas';
         $this->isActive = true;
         $this->resetErrorBag();
@@ -114,6 +124,7 @@ class UnitDirectory extends Component
         $this->name = $unit->name;
         $this->type = $unit->type;
         $this->district = $unit->district ?? '';
+        $this->abbreviation = $unit->abbreviation ?? '';
         $this->contactPerson = $unit->contact_person ?? '';
         $this->contactPhone = $unit->contact_phone ?? '';
         $this->isActive = $unit->is_active;
@@ -125,6 +136,8 @@ class UnitDirectory extends Component
     {
         $this->authorizeManage();
 
+        $this->abbreviation = strtolower(trim($this->abbreviation));
+
         $data = $this->validate();
 
         $unit = $this->editingId
@@ -135,6 +148,7 @@ class UnitDirectory extends Component
             'name' => $data['name'],
             'type' => $data['type'],
             'district' => $data['type'] === 'kecamatan' ? $data['district'] : null,
+            'abbreviation' => $data['abbreviation'] ?: null,
             'contact_person' => $data['contactPerson'] ?: null,
             'contact_phone' => $data['contactPhone'] ?: null,
             'is_active' => $data['isActive'],
@@ -146,6 +160,16 @@ class UnitDirectory extends Component
             $unit->slug = $this->uniqueSlug($data['name']);
         }
 
+        // Singkatan dikosongkan saat menambah OPD: isi usulan baku bila ada
+        // dan belum dipakai OPD lain.
+        if (! $unit->abbreviation) {
+            $usulan = OrganizationalUnit::suggestAbbreviation($unit->slug, $unit->type, $unit->district);
+
+            if ($usulan && ! OrganizationalUnit::where('abbreviation', $usulan)->whereKeyNot($unit->id)->exists()) {
+                $unit->abbreviation = $usulan;
+            }
+        }
+
         $unit->save();
 
         $this->dispatch('toast', type: 'success', message: $this->editingId
@@ -153,7 +177,7 @@ class UnitDirectory extends Component
             : "{$unit->name} ditambahkan.");
 
         $this->showForm = false;
-        $this->reset('editingId', 'name', 'district', 'contactPerson', 'contactPhone');
+        $this->reset('editingId', 'name', 'district', 'abbreviation', 'contactPerson', 'contactPhone');
     }
 
     public function toggleActive(string $id): void
@@ -227,7 +251,7 @@ class UnitDirectory extends Component
     {
         $this->showForm = false;
         $this->resetErrorBag();
-        $this->reset('editingId', 'name', 'district', 'contactPerson', 'contactPhone');
+        $this->reset('editingId', 'name', 'district', 'abbreviation', 'contactPerson', 'contactPhone');
     }
 
     /**

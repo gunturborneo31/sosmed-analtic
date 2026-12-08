@@ -104,10 +104,13 @@ class OrganizationalUnitSeeder extends Seeder
 
     private function upsert(string $name, string $type, ?string $district = null): void
     {
+        $slug = Str::slug($name);
+
         OrganizationalUnit::updateOrCreate(
-            ['slug' => Str::slug($name)],
+            ['slug' => $slug],
             [
                 'name' => $name,
+                'abbreviation' => OrganizationalUnit::suggestAbbreviation($slug, $type, $district),
                 'type' => $type,
                 'district' => $district,
                 'is_active' => true,

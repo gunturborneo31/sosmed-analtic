@@ -77,7 +77,7 @@ return [
     | domain resmi instansi sebelum produksi; pemulihan kata sandi lewat surel
     | tidak akan terkirim kalau domainnya tidak benar-benar menerima e-mail.
     */
-    'opd_account_domain' => env('OPD_ACCOUNT_DOMAIN', 'opd.kutimkab.go.id'),
+    'opd_account_domain' => env('OPD_ACCOUNT_DOMAIN', 'kutimkab.go.id'),
 
     /*
     |--------------------------------------------------------------------------

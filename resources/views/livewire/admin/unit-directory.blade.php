@@ -124,6 +124,12 @@
                                     @endunless
                                 </div>
 
+                                @if ($unit->abbreviation)
+                                    <span class="mt-0.5 block truncate text-[11px] text-ink-muted">
+                                        {{ $unit->abbreviation }}@{{ config('app.opd_account_domain') }}
+                                    </span>
+                                @endif
+
                                 @if ($unit->contact_person)
                                     <span class="mt-0.5 block truncate text-[11px] text-ink-muted">
                                         PIC: {{ $unit->contact_person }}
@@ -261,6 +267,12 @@
                             </datalist>
                         </div>
                     @endif
+
+                    <div class="sm:col-span-2">
+                        <x-input label="Singkatan" name="abbreviation" wire:model="abbreviation"
+                            placeholder="diskominfo"
+                            hint="Dipakai untuk surel akun operator: singkatan@{{ config('app.opd_account_domain') }}. Kosongkan agar diisi otomatis bila ada singkatan bakunya." />
+                    </div>
 
                     <x-input label="Nama PIC" name="contactPerson" wire:model="contactPerson" placeholder="Opsional" />
                     <x-input label="Telepon PIC" name="contactPhone" wire:model="contactPhone" placeholder="Opsional" />
